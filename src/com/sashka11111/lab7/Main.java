@@ -1,4 +1,4 @@
-package com.sashka11111.lab6;
+package com.sashka11111.lab7;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -231,49 +231,51 @@ public class Main {
 
         return new LoadOk(user, posts, todos);
     }
-
     public static void main(String[] args) {
 
-        if (args.length == 0) {
-            printError(new BadId(""));
-            return;
+        int id = 1;
+
+        if (args.length > 0) {
+            try {
+                id = Integer.parseInt(args[0]);
+            } catch (NumberFormatException e) {
+                System.out.println("Некоректний ID");
+                System.exit(1);
+            }
         }
 
-        int id;
+        SummaryResult result = Summary.summarizeUser(id);
 
-        try {
-            id = Integer.parseInt(args[0]);
-
-        } catch (NumberFormatException e) {
-            printError(new BadId(args[0]));
-            return;
+        if (result instanceof SummaryFailure failure) {
+            System.out.println("Помилка: " + failure.failure());
+            System.exit(1);
         }
 
-        if (id <= 0) {
-            printError(new BadId(args[0]));
-            return;
+        Summary summary = ((SummaryOk) result).summary();
+
+        System.out.println("Ім'я: " + summary.name());
+        System.out.println("Email: " + summary.email());
+        System.out.println("Місто: " + summary.city());
+        System.out.println("Компанія: " + summary.company());
+
+        System.out.println("\nКількість дописів: " + summary.posts());
+        System.out.println("Кількість завдань: " + summary.todos());
+        System.out.println("Виконано завдань: " + summary.completed());
+
+        System.out.println("Відсоток виконання: "
+                + summary.doneRatio() * 100 + "%");
+
+        System.out.println("\nНайдовший допис:");
+
+        summary.longest().ifPresent(post -> {
+            System.out.println("Заголовок: " + post.title());
+            System.out.println("Довжина: " + post.body().length());
+        });
+
+        System.out.println("\nНевиконані завдання:");
+
+        for (String title : summary.openTitles()) {
+            System.out.println("- " + title);
         }
-
-        LoadResult result = loadUser(id);
-
-        if (result instanceof LoadOk ok) {
-
-            System.out.println("Користувач: " + ok.user().name());
-            System.out.println("Місто: " + ok.user().city());
-            System.out.println("Компанія: " + ok.user().company());
-            System.out.println("Кількість дописів: " + ok.posts().size());
-            System.out.println("Кількість завдань: " + ok.todos().size());
-
-        } else if (result instanceof ApiFailure failure) {
-            printError(failure);
-        }
-    }
-
-    static void printError(ApiFailure failure) {
-        System.out.println(
-                failure.getClass().getSimpleName() + ": " + failure
-        );
-
-        System.exit(1);
     }
 }
